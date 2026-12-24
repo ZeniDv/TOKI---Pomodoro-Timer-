@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TOKI</title><meta name="theme-color" content="#E44735">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#F7F3EA;--fg:#171717;--mut:#6f6b64;--line:#d9d3c6;--red:#E44735}
+@media(prefers-color-scheme:dark){:root{--bg:#171717;--fg:#F7F3EA;--mut:#A6A29B;--line:#35332f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 20px calc(24px + env(safe-area-inset-bottom));max-width:440px;margin:auto;text-align:center}
+header{display:flex;align-items:center;gap:8px;padding:16px 0;font-weight:600;letter-spacing:.2em}header img{width:30px}header small{margin-left:auto;letter-spacing:0;color:var(--mut);font-weight:400}
+button,input{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px}
+button:active{transform:scale(.96)}button.on{border-color:var(--red);color:var(--red)}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+#dial{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:20px auto}#dial svg{width:100%;transform:rotate(-90deg)}
+circle{fill:none;stroke-width:2;stroke:var(--line)}#arc{stroke:var(--red);stroke-width:3;stroke-dasharray:100}
+#mid{position:absolute;inset:0;display:grid;place-content:center}#time{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums}
+#state,#today{color:var(--mut)}#go{background:var(--red);border-color:var(--red);color:#fff;min-width:140px}
+details{border-top:1px solid var(--line);margin-top:28px;text-align:left}summary{padding:14px 0}label{display:flex;justify-content:space-between;align-items:center;margin:8px 0}input[type=number]{width:90px}
+footer{margin-top:24px;text-align:center;font-size:11px;color:var(--mut);opacity:.6}
+</style></head><body>
+<header><img src="icon.svg" alt="">TOKI<small id="date"></small></header>
+<div class="row" id="modes"></div>
+<div id="dial"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915"/><circle id="arc" cx="18" cy="18" r="15.915"/></svg><div id="mid"><div id="time"></div><div id="state"></div></div></div>
+<div class="row" id="subs"></div>
+<div class="row"><button id="reset">Reset</button><button id="go">Start</button><button id="end">Finish</button></div>
+<div class="row"><button data-adj="-60">−1 min</button><button data-adj="60">+1 min</button><button data-adj="300">+5 min</button></div>
+<p id="today"></p>
+<details><summary>Settings</summary><div id="set"></div><footer>created by ZeniDV</footer></details>
+<script>
+const $=id=>document.getElementById(id),N={focus:'Focus',short:'Short break',long:'Long break'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let C=load('toki_cfg',{focus:25,short:5,long:15,sound:true,vib:true,subs:['Studying','Reading','Coding','Writing'],sub:'Studying'});
+let S=load('toki_timer',null)||fresh('focus'),log=load('toki_sessions',[]),ac;
+function fresh(m){return{mode:m,dur:C[m]*60,el:0,at:null,start:null,rang:false}}
+const elapsed=()=>S.el+(S.at?Date.now()-S.at:0);
+const native=window.Capacitor?.isNativePlatform?.(),LN=native?Capacitor.Plugins.LocalNotifications:null;
+function tone(f,t,len,vol){const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}
+function fx(ring){if(C.sound){ac=ac||new AudioContext();ac.resume();if(ring)[0,.5,1,1.8,2.3,2.8].forEach((t,i)=>tone(i%3==2?1047:784,t,.8,.4));else tone(520,0,.05,.12)}if(C.vib)navigator.vibrate?.(ring?[300,150,300,150,500]:15)}
+async function alarm(){if(!LN)return;try{await LN.cancel({notifications:[{id:1}]});if(!S.at||S.rang)return;const left=S.dur*1000-elapsed();if(left<=0)return;
+await LN.requestPermissions();await LN.createChannel({id:'toki',name:'TOKI alarm',importance:5,sound:'toki.wav',vibration:true});
+await LN.schedule({notifications:[{id:1,channelId:'toki',title:'TOKI',body:N[S.mode]+' time is up',sound:'toki.wav',schedule:{at:new Date(Date.now()+left),allowWhileIdle:true}}]})}catch(e){$('state').textContent='Alarm not set. Check notification permission.'}}
+function commit(){save('toki_timer',S);save('toki_cfg',C);alarm();draw()}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function draw(){const left=S.dur-Math.floor(elapsed()/1000),over=left<=0;
+if(over&&S.at&&!S.rang){S.rang=true;if(!native)fx(true);if(S.mode!='focus'){S.el=S.dur*1000;S.at=null}save('toki_timer',S)}
+$('time').textContent=over&&S.mode=='focus'?'+'+fmt(-left):fmt(Math.max(0,left));
+$('state').textContent=over?(S.mode=='focus'?'Overtime':'Break is over'):S.at?N[S.mode]:elapsed()?'Paused':'Ready';
+$('arc').style.strokeDashoffset=100-Math.min(100,elapsed()/10/S.dur);
+$('go').textContent=S.at?'Pause':elapsed()?'Resume':'Start';
+const d=new Date().toDateString(),m=Math.floor(log.filter(x=>new Date(x.end).toDateString()==d).reduce((a,x)=>a+x.sec,0)/60);
+$('today').textContent=`Today: ${Math.floor(m/60)}h ${m%60}m of 2h goal`}
+function pills(){for(const[id,list,cur,pick]of[['modes',Object.keys(N),S.mode,k=>{if(elapsed()&&!confirm('Discard the current timer?'))return;S=fresh(k)}],['subs',C.subs,C.sub,k=>C.sub=k]]){
+$(id).replaceChildren(...list.map(k=>{const b=document.createElement('button');b.textContent=N[k]||k;b.className=k==cur?'on':'';b.onclick=()=>{pick(k);fx();pills();commit()};return b}))}
+const a=document.createElement('button');a.textContent='+ New';a.onclick=()=>{const v=prompt('Subject name')?.trim();if(v&&!C.subs.includes(v)){C.subs.push(v);C.sub=v;pills();commit()}};$('subs').append(a)}
+$('go').onclick=()=>{fx();if(S.at){S.el=elapsed();S.at=null}else{if(S.mode!='focus'&&S.rang)S=fresh(S.mode);S.start=S.start||Date.now();S.at=Date.now()}commit()};
+$('reset').onclick=()=>{fx();if(elapsed()>60000&&!confirm('Reset without saving?'))return;S=fresh(S.mode);commit()};
+$('end').onclick=()=>{fx();let next='focus';const sec=Math.floor(elapsed()/1000);
+if(S.mode=='focus'){if(sec<60)return alert('Focus at least 1 minute to save a session.');log.push({start:S.start,end:Date.now(),sec,planned:S.dur,subject:C.sub});save('toki_sessions',log);
+next=log.length%4?'short':'long'}
+const brk=Math.min(30,Math.max(5,Math.round(sec/60*C.short/C.focus)));const was=S.mode;S=fresh(next);if(was=='focus'&&next=='short')S.dur=brk*60;pills();commit()};
+document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{fx();S.dur=Math.max(Math.floor(elapsed()/1000)+1,60,S.dur+ +b.dataset.adj);S.rang=false;commit()});
+for(const[k,t]of[['focus','Focus minutes'],['short','Short break'],['long','Long break'],['sound','Sounds'],['vib','Haptics']]){const l=document.createElement('label'),i=document.createElement('input');i.type=typeof C[k]=='number'?'number':'checkbox';i.min=1;i[i.type=='number'?'value':'checked']=C[k];i.onchange=()=>{C[k]=i.type=='number'?Math.max(1,+i.value||C[k]):i.checked;if(k==S.mode&&!elapsed())S=fresh(k);commit()};l.append(t,i);$('set').append(l)}
+const tb=document.createElement('button');tb.textContent='Test alarm sound';tb.onclick=()=>fx(true);$('set').append(tb);
+$('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+pills();draw();setInterval(draw,500);document.addEventListener('visibilitychange',draw);
+if(!native&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script><script src="app2.js"></script></body></html>
