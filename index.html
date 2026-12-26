@@ -1,66 +1,114 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TOKI</title><meta name="theme-color" content="#E44735">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TOKI</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#222224">
 <style>
-:root{--bg:#F7F3EA;--fg:#171717;--mut:#6f6b64;--line:#d9d3c6;--red:#E44735}
-@media(prefers-color-scheme:dark){:root{--bg:#171717;--fg:#F7F3EA;--mut:#A6A29B;--line:#35332f}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 20px calc(24px + env(safe-area-inset-bottom));max-width:440px;margin:auto;text-align:center}
-header{display:flex;align-items:center;gap:8px;padding:16px 0;font-weight:600;letter-spacing:.2em}header img{width:30px}header small{margin-left:auto;letter-spacing:0;color:var(--mut);font-weight:400}
-button,input{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px}
-button:active{transform:scale(.96)}button.on{border-color:var(--red);color:var(--red)}
-.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-#dial{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:20px auto}#dial svg{width:100%;transform:rotate(-90deg)}
-circle{fill:none;stroke-width:2;stroke:var(--line)}#arc{stroke:var(--red);stroke-width:3;stroke-dasharray:100}
-#mid{position:absolute;inset:0;display:grid;place-content:center}#time{font-size:64px;font-weight:200;font-variant-numeric:tabular-nums}
-#state,#today{color:var(--mut)}#go{background:var(--red);border-color:var(--red);color:#fff;min-width:140px}
-details{border-top:1px solid var(--line);margin-top:28px;text-align:left}summary{padding:14px 0}label{display:flex;justify-content:space-between;align-items:center;margin:8px 0}input[type=number]{width:90px}
-footer{margin-top:24px;text-align:center;font-size:11px;color:var(--mut);opacity:.6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px Futura,"Century Gothic",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;min-height:100dvh;padding:env(safe-area-inset-top) 16px calc(16px + env(safe-area-inset-bottom));transition:background .3s}
+button,input,select{font:inherit;color:inherit;background:var(--pill);border:0;border-radius:99px;min-height:44px;min-width:44px;padding:0 16px}button:active{transform:scale(.95)}select option{color:#000}.on{outline:2px solid var(--fg)}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0}.split{justify-content:space-between}
+#dial{display:block;width:min(80vw,42vh,340px);margin:12px auto;cursor:pointer}#time{font-size:56px;min-width:170px}
+.deep{box-shadow:inset 0 0 0 100vmax #0000004d}.ring{transform-origin:50px 50px;animation:p 3s infinite}@keyframes p{from{transform:scale(.3);opacity:1}to{transform:scale(1);opacity:0}}
+#sheet{position:fixed;inset:12% 0 0;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 40px #0007;overflow:auto;padding:16px 16px 40px;z-index:5}
+.card{background:var(--pill);border-radius:16px;padding:12px;margin:8px 0;text-align:left}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.grid button{padding:0;min-width:0}.cal{grid-template-columns:repeat(7,1fr)}
+#pet{position:fixed;width:72px;height:72px;touch-action:none;z-index:4;cursor:grab}#pet>div{width:100%;height:100%;animation:b 2s infinite alternate}#pet svg,#pet img{width:100%;height:100%;object-fit:contain}#pet.zz>div{animation-duration:4s}@keyframes b{to{transform:scale(1.06)}}#pet b{position:absolute;right:-8px;top:-10px}#pet.pop>div{animation:j .5s}@keyframes j{50%{transform:translateY(-18px)}}
+canvas{width:55%;border-radius:12px;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0/20px 20px}
+@media(prefers-reduced-motion){*{animation:none!important}}
 </style></head><body>
-<header><img src="icon.svg" alt="">TOKI<small id="date"></small></header>
-<div class="row" id="modes"></div>
-<div id="dial"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915"/><circle id="arc" cx="18" cy="18" r="15.915"/></svg><div id="mid"><div id="time"></div><div id="state"></div></div></div>
-<div class="row" id="subs"></div>
-<div class="row"><button id="reset">Reset</button><button id="go">Start</button><button id="end">Finish</button></div>
-<div class="row"><button data-adj="-60">−1 min</button><button data-adj="60">+1 min</button><button data-adj="300">+5 min</button></div>
-<p id="today"></p>
-<details><summary>Settings</summary><div id="set"></div><footer>created by ZeniDV</footer></details>
+<div class="row split"><button data-s="sounds" aria-label="Sounds">≋</button><div class="row"><button data-s="stats" aria-label="Stats">▥</button><button data-s="park" id="pk" aria-label="Parking lot">✎</button><button data-s="settings" aria-label="Settings">☰</button></div></div>
+<svg id="dial" viewBox="0 0 100 100"></svg>
+<div class="card" id="goal" style="display:inline-block;border-radius:99px;padding:8px 16px"></div>
+<div class="row"><button id="minus">−</button><span id="time"></span><button id="plus">+</button></div>
+<button id="sub"></button>
+<div class="row split"><button id="mode"></button><div class="row" id="act"></div></div>
+<div id="sheet" hidden></div><div id="pet"></div>
 <script>
-const $=id=>document.getElementById(id),N={focus:'Focus',short:'Short break',long:'Long break'};
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let C=load('toki_cfg',{focus:25,short:5,long:15,sound:true,vib:true,subs:['Studying','Reading','Coding','Writing'],sub:'Studying'});
-let S=load('toki_timer',null)||fresh('focus'),log=load('toki_sessions',[]),ac;
-function fresh(m){return{mode:m,dur:C[m]*60,el:0,at:null,start:null,rang:false}}
-const elapsed=()=>S.el+(S.at?Date.now()-S.at:0);
-const native=window.Capacitor?.isNativePlatform?.(),LN=native?Capacitor.Plugins.LocalNotifications:null;
-function tone(f,t,len,vol){const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+len);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+len)}
-function fx(ring){if(C.sound){ac=ac||new AudioContext();ac.resume();if(ring)[0,.5,1,1.8,2.3,2.8].forEach((t,i)=>tone(i%3==2?1047:784,t,.8,.4));else tone(520,0,.05,.12)}if(C.vib)navigator.vibrate?.(ring?[300,150,300,150,500]:15)}
-async function alarm(){if(!LN)return;try{await LN.cancel({notifications:[{id:1}]});if(!S.at||S.rang)return;const left=S.dur*1000-elapsed();if(left<=0)return;
-await LN.requestPermissions();await LN.createChannel({id:'toki',name:'TOKI alarm',importance:5,sound:'toki.wav',vibration:true});
-await LN.schedule({notifications:[{id:1,channelId:'toki',title:'TOKI',body:N[S.mode]+' time is up',sound:'toki.wav',schedule:{at:new Date(Date.now()+left),allowWhileIdle:true}}]})}catch(e){$('state').textContent='Alarm not set. Check notification permission.'}}
-function commit(){save('toki_timer',S);save('toki_cfg',C);alarm();draw()}
-const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-function draw(){const left=S.dur-Math.floor(elapsed()/1000),over=left<=0;
-if(over&&S.at&&!S.rang){S.rang=true;if(!native)fx(true);if(S.mode!='focus'){S.el=S.dur*1000;S.at=null}save('toki_timer',S)}
-$('time').textContent=over&&S.mode=='focus'?'+'+fmt(-left):fmt(Math.max(0,left));
-$('state').textContent=over?(S.mode=='focus'?'Overtime':'Break is over'):S.at?N[S.mode]:elapsed()?'Paused':'Ready';
-$('arc').style.strokeDashoffset=100-Math.min(100,elapsed()/10/S.dur);
-$('go').textContent=S.at?'Pause':elapsed()?'Resume':'Start';
-const d=new Date().toDateString(),m=Math.floor(log.filter(x=>new Date(x.end).toDateString()==d).reduce((a,x)=>a+x.sec,0)/60);
-$('today').textContent=`Today: ${Math.floor(m/60)}h ${m%60}m of 2h goal`}
-function pills(){for(const[id,list,cur,pick]of[['modes',Object.keys(N),S.mode,k=>{if(elapsed()&&!confirm('Discard the current timer?'))return;S=fresh(k)}],['subs',C.subs,C.sub,k=>C.sub=k]]){
-$(id).replaceChildren(...list.map(k=>{const b=document.createElement('button');b.textContent=N[k]||k;b.className=k==cur?'on':'';b.onclick=()=>{pick(k);fx();pills();commit()};return b}))}
-const a=document.createElement('button');a.textContent='+ New';a.onclick=()=>{const v=prompt('Subject name')?.trim();if(v&&!C.subs.includes(v)){C.subs.push(v);C.sub=v;pills();commit()}};$('subs').append(a)}
-$('go').onclick=()=>{fx();if(S.at){S.el=elapsed();S.at=null}else{if(S.mode!='focus'&&S.rang)S=fresh(S.mode);S.start=S.start||Date.now();S.at=Date.now()}commit()};
-$('reset').onclick=()=>{fx();if(elapsed()>60000&&!confirm('Reset without saving?'))return;S=fresh(S.mode);commit()};
-$('end').onclick=()=>{fx();let next='focus';const sec=Math.floor(elapsed()/1000);
-if(S.mode=='focus'){if(sec<60)return alert('Focus at least 1 minute to save a session.');log.push({start:S.start,end:Date.now(),sec,planned:S.dur,subject:C.sub});save('toki_sessions',log);
-next=log.length%4?'short':'long'}
-const brk=Math.min(30,Math.max(5,Math.round(sec/60*C.short/C.focus)));const was=S.mode;S=fresh(next);if(was=='focus'&&next=='short')S.dur=brk*60;pills();commit()};
-document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{fx();S.dur=Math.max(Math.floor(elapsed()/1000)+1,60,S.dur+ +b.dataset.adj);S.rang=false;commit()});
-for(const[k,t]of[['focus','Focus minutes'],['short','Short break'],['long','Long break'],['sound','Sounds'],['vib','Haptics']]){const l=document.createElement('label'),i=document.createElement('input');i.type=typeof C[k]=='number'?'number':'checkbox';i.min=1;i[i.type=='number'?'value':'checked']=C[k];i.onchange=()=>{C[k]=i.type=='number'?Math.max(1,+i.value||C[k]):i.checked;if(k==S.mode&&!elapsed())S=fresh(k);commit()};l.append(t,i);$('set').append(l)}
-const tb=document.createElement('button');tb.textContent='Test alarm sound';tb.onclick=()=>fx(true);$('set').append(tb);
-$('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-pills();draw();setInterval(draw,500);document.addEventListener('visibilitychange',draw);
-if(!native&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-</script><script src="app2.js"></script><script src="app3.js"></script></body></html>
+const $=id=>document.getElementById(id),load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{alert('Storage is full')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),old=load('toki_cfg',{}),COL=['#EF4444','#F59E0B','#10B981','#3B82F6','#A855F7'];
+let log=load('toki_sessions',[]),notes=load('toki_notes',[]),C=load('toki_v4',{min:40,goal:120,theme:'#222224',mode:'O',pet:'Cat',on:true,x:.75,y:.55,vol:.4,sub:0,subs:(old.subs||['Accounting','Coding','Reading','Writing']).map((n,i)=>({n,c:COL[i%5]}))});
+let T=load('toki_run',{el:0,at:null,deep:false,brk:0,n:0}),mood='';
+const keep=()=>{save('toki_v4',C);save('toki_run',T);save('toki_sessions',log);save('toki_notes',notes)};
+const key=t=>new Date(t).toLocaleDateString('en-CA'),sum=a=>a.reduce((n,x)=>n+x.sec,0),day=k=>log.filter(x=>key(x.end)==k),hm=s=>`${s/3600|0}h ${s%3600/60|0}m`;
+const elapsed=()=>T.el+(T.at?Date.now()-T.at:0),target=()=>(T.brk||C.min)*60;
+/* theme */
+const THEMES='D65A7B 4A4A4C 222224 36536B 538C71 E87A61 E8DFD1 182B49 000000 EBD5D8 264334 7B5EA7 C2410C 0F766E 9F1239 1E3A5F 78716C F2F2F7 DCE8D2 D6E4F0 F6E7B0 5B4636 312E81 B56576 355070'.split(' ').map(h=>'#'+h);
+function theme(){const[r,g,b]=[1,3,5].map(i=>parseInt(C.theme.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4),light=.2126*r+.7152*g+.0722*b>.3,s=document.body.style;s.setProperty('--bg',C.theme);s.setProperty('--fg',light?'#1C1C1E':'#FFFFFF');s.setProperty('--pill',light?'rgba(0,0,0,.08)':'rgba(255,255,255,.15)')}
+/* audio */
+let ac,amb,gain,cur='',stopT;
+function ctx(){ac=ac||new AudioContext();ac.resume();return ac}
+function chime(){ctx();[0,.4,.8].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=784;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1)});navigator.vibrate?.([300,150,300])}
+function hush(){clearTimeout(stopT);amb?.forEach(n=>n.stop());amb=null;cur=''}
+function ambient(name,preview){hush();ctx();cur=name;gain=ac.createGain();gain.gain.value=C.vol;gain.connect(ac.destination);const f=ac.createBiquadFilter();f.connect(gain);amb=[];
+const lfo=(rate,p,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=rate;g.gain.value=d;o.connect(g).connect(p);o.start();amb.push(o)};
+if(name=='Deep Drone'){f.frequency.value=400;[55,82.5,110.5].forEach(h=>{const o=ac.createOscillator();o.frequency.value=h;o.connect(f);o.start();amb.push(o)})}else{const b=ac.createBuffer(1,ac.sampleRate*6,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=name=='Rain'?w*.3:name=='Fireplace'?l*2+(Math.random()<.0004?w:0):l*3}const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.connect(f);s.start();amb.push(s);f.frequency.value={Rain:3500,'Brown Noise':900,'Forest Wind':500,Fireplace:2500}[name];if(name=='Forest Wind')lfo(.12,f.frequency,300)}
+if(preview)stopT=setTimeout(()=>{hush();render('sounds')},10000)}
+/* timer */
+function record(mode){const sec=Math.round(Math.min(elapsed()/1000,mode=='Deep'?1e9:target()));if(T.brk||sec<60)return false;const before=sum(day(key(Date.now())));log.push({start:Date.now()-sec*1000,end:Date.now(),sec,planned:mode=='Deep'?sec:target(),subject:C.subs[C.sub]?.n||'Other',mode});if(before<C.goal*60&&before+sec>=C.goal*60)mood='crown';return true}
+function reset(brk=0){T={el:0,at:null,deep:false,brk,n:T.n}}
+function finish(){const wasBreak=T.brk,done=record(C.mode=='P'?'Pomodoro':'Countdown');if(done)T.n++;reset(C.mode=='P'&&!wasBreak?(T.n%4?5:15):0);if(C.mode=='P')T.at=Date.now();chime();pop();keep();tick()}
+function start(){ctx();if(T.at){T.el=elapsed();T.at=null;mood='?';setTimeout(()=>{mood='';tick()},2000)}else{T.at=Date.now();mood=''}keep();tick()}
+function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;return b}
+let sig='';
+function tick(){if(T.at&&!T.deep&&elapsed()>=target()*1000)return finish();const s=elapsed()/1000,p=Math.min(.9999,s/target()),a=p*2*Math.PI,v=T.deep?s:Math.ceil(target()-s);
+const ticks=[...Array(60)].map((_,i)=>`<path d="M50 2v${i%5?3:5}" transform="rotate(${i*6} 50 50)"/>`).join('');
+const face=T.deep&&T.at?'<circle class="ring" cx="50" cy="50" r="36" fill="none" stroke="currentColor"/>':s?`<path fill="currentColor" opacity=".35" d="M50 50V13A37 37 0 ${p>.5?1:0} 1 ${50+37*Math.sin(a)} ${50-37*Math.cos(a)}Z"/>`:'<path fill="currentColor" d="M44 38l20 12-20 12z"/>';
+const state=(T.at?1:0)+'|'+T.deep+'|'+T.brk+'|'+(s>0);
+if(state!=sig||!T.deep||!T.at){$('dial').innerHTML=`<g stroke="currentColor" stroke-width=".6" opacity=".7">${ticks}</g><circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width=".8"/>${face}`}
+$('time').innerHTML=`${String(v/60|0).padStart(2,'0')}:${String(v%60|0).padStart(2,'0')}<small style="display:block;font-size:13px">${T.deep?'no limit':T.brk?'break':''}</small>`;
+document.body.classList.toggle('deep',T.deep);const t=sum(day(key(Date.now())))/60,r=Math.min(1,t/C.goal);$('goal').textContent='●'.repeat(Math.round(r*6))+'○'.repeat(6-Math.round(r*6))+`  ${t|0}/${C.goal} min`;
+$('sub').textContent=(C.subs[C.sub]?.n||'Other')+' ⇅';$('mode').textContent=C.mode=='O'?'◉ O  ○ P':'○ O  ◉ P';$('pk').textContent='✎ '+(notes.filter(n=>!n.done).length||'');
+if(state!=sig){sig=state;$('act').replaceChildren(...(s||T.at?[btn(T.at?'Pause':'Resume',start),btn('Deep focus',()=>{if(T.brk)reset();T.deep=true;T.at=T.at||Date.now();keep();tick()}),btn('Done',()=>{if(!record(T.deep?'Deep':C.mode=='P'?'Pomodoro':'Countdown'))mood='?';else{pop()}reset();keep();tick();setTimeout(()=>{if(mood=='?')mood='';pet()},2000)})]:[]))}pet()}
+/* companions (original art) */
+const head='<circle cx="32" cy="24" r="15"/>',body='<path d="M20 58q0-20 12-20t12 20z"/>',animal='<path d="M12 56q-4-34 20-34t20 34z"/>',eyes=z=>z?'<path d="M24 31h6M34 31h6"/>':'<path d="M27 29v3M37 29v3"/>';
+const P={Ninja:head+body+'<path d="M17 22h30M47 22l10-6M47 22l9 6"/>',Wizard:head+body+'<path d="M12 16h40L34 1z"/>',Astronaut:'<circle cx="32" cy="27" r="21"/>'+head+body,Scholar:head+body+'<path d="M32 3L8 11l24 8 24-8zM50 13v12"/>',DJ:head+body+'<path d="M15 26a17 17 0 0134 0M14 22v12M50 22v12"/>',
+Cat:animal+'<path d="M16 30V10l12 13M48 30V10L36 23M12 38h10M42 38h10"/>',Dog:animal+'<path d="M19 26Q4 20 9 44M45 26q15-6 10 18M28 40h8"/>',Fox:animal+'<path d="M15 32L10 6l18 17M49 32L54 6 36 23M14 40l18 12 18-12"/>',Bunny:animal+'<path d="M24 24Q16-4 28 4l2 18M40 24Q48-4 36 4l-2 18"/>',Hamster:animal+'<circle cx="18" cy="22" r="6"/><circle cx="46" cy="22" r="6"/>',Owl:animal+'<circle cx="27" cy="31" r="7"/><circle cx="37" cy="31" r="7"/><path d="M29 40l3 5 3-5"/>',Ghost:'<path d="M14 58V28a18 18 0 0136 0v30l-9-6-9 6-9-6z"/>',Axolotl:animal+'<path d="M15 28L4 20M13 36H2M16 44L5 50M49 28l11-8M51 36h11M48 44l11 6"/>',Sprout:'<path d="M18 40h28l-4 18H22zM32 40V22M32 24Q14 24 14 8q18 0 18 16M32 24q18 0 18-16-18 0-18 16"/>',Candle:'<path d="M22 58V24h20v34zM32 24v-6M32 18q-8-8 0-16 8 8 0 16z"/>'};
+let lastPet='';
+function pet(){const e=$('pet');e.hidden=!C.on;const z=!!T.at,flag=(mood=='?'?'?':z?'zZz':'')+(sum(day(key(Date.now())))>=C.goal*60?' ♛':''),k=C.pet+z+flag;e.className=(z?'zz ':'')+(e.classList.contains('pop')?'pop':'');e.style.left=C.x*(innerWidth-72)+'px';e.style.top=C.y*(innerHeight-72)+'px';if(k==lastPet)return;lastPet=k;const img=localStorage.getItem('toki_pet');
+e.innerHTML='<div>'+(C.pet=='Custom'&&img?`<img src="${img}" alt="">`:`<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${P[C.pet]||P.Cat}${['Sprout','Candle'].includes(C.pet)?'':eyes(z)}</svg>`)+`</div><b>${flag}</b>`}
+function pop(){const e=$('pet');e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),600)}
+let drag;const pe=$('pet');
+pe.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,l:pe.offsetLeft,t:pe.offsetTop,m:false};pe.setPointerCapture(e.pointerId)};
+pe.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.m=true;if(!drag.m)return;let x=Math.max(0,Math.min(innerWidth-72,drag.l+dx)),y=Math.max(0,Math.min(innerHeight-72,drag.t+dy));
+for(const id of['dial','goal']){const r=$(id).getBoundingClientRect(),sx=r.left+r.width/2-36,sy=r.top-60;if(Math.hypot(x-sx,y-sy)<30){x=sx;y=Math.max(0,sy)}}C.x=x/(innerWidth-72);C.y=y/(innerHeight-72);pet()};
+pe.onpointerup=pe.onpointercancel=()=>{if(drag&&!drag.m){pop();navigator.vibrate?.(15)}drag=null;keep()};
+/* sheets */
+let month=new Date(),picked=key(Date.now()),range=1,style='overlay',ink='#FFFFFF';
+function streak(){const d=new Date();let n=0;if(!day(key(d)).length)d.setDate(d.getDate()-1);while(day(key(d)).length){n++;d.setDate(d.getDate()-1)}return n}
+const since=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-n+1);return log.filter(x=>x.end>=d)};
+const bySub=a=>Object.entries(a.reduce((o,x)=>(o[x.subject]=(o[x.subject]||0)+x.sec,o),{})).sort((a,b)=>b[1]-a[1]);
+function render(name){const S=$('sheet');S.hidden=false;S.innerHTML='<button id="x">Close</button>';$('x').onclick=()=>{S.hidden=true};
+const add=(h,c='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;S.append(d);return d},again=()=>{const y=S.scrollTop;keep();render(name);S.scrollTop=y;tick()},B=(p,t,f,on)=>{const b=btn(t,f);if(on)b.className='on';p.append(b);return b};
+if(name=='sounds'){add('<h2>Ambient sound</h2>');for(const n of['Rain','Brown Noise','Forest Wind','Fireplace','Deep Drone']){const r=add('','row');B(r,n,()=>{cur==n?hush():ambient(n);render(name)},cur==n);B(r,'Preview 10s',()=>{ambient(n,true);render(name)})}
+const v=add('Volume <input type="range" max="1" step=".05">','row').querySelector('input');v.value=C.vol;v.oninput=()=>{C.vol=+v.value;if(gain)gain.gain.value=C.vol;keep()}}
+if(name=='park'){add('<h2>Parking lot</h2>');const i=add('<input placeholder="Distracting thought, then Enter" style="width:100%">').firstChild;i.onkeydown=e=>{if(e.key=='Enter'&&i.value.trim()){notes.unshift({t:i.value.trim(),at:Date.now()});again()}};
+notes.forEach((n,x)=>{const r=add(`<div>${n.task?'★ ':''}${n.done?'<s>':''}${esc(n.t)}</s></div>`,'card');B(r,'✓',()=>{n.done=!n.done;again()});B(r,'Make task',()=>{n.task=!n.task;again()});B(r,'Clear',()=>{notes.splice(x,1);again()})})}
+if(name=='stats'){const t=sum(day(key(Date.now()))),mon=log.filter(x=>key(x.end).slice(0,7)==key(Date.now()).slice(0,7)),days=new Set(log.map(x=>key(x.end))).size;
+add('<h2>Stats</h2>'+[['Today',hm(t)+` (${t/C.goal/.6|0}%)`],['This week',hm(sum(since((new Date().getDay()+6)%7+1)))],['This month',hm(sum(mon))],['Streak',streak()+' days'],['Daily average',hm(days?sum(log)/days:0)],['Longest',hm(Math.max(0,...log.map(x=>x.sec)))]].map(([a,b])=>`<div class="card">${a}<br><b>${b}</b></div>`).join(''));
+const v=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return[d,sum(day(key(d)))]}),mx=Math.max(1,...v.map(a=>a[1])),bars=add('','row');v.forEach(([d,s])=>{const b=B(bars,'',()=>{picked=key(d);again()});b.style.cssText='min-width:36px;padding:0;height:110px;display:flex;flex-direction:column;justify-content:end;border-radius:10px';b.innerHTML=`<div style="height:${s/mx*75}px;background:var(--fg);border-radius:4px;margin:0 8px"></div><small>${'SMTWTFS'[d.getDay()]}</small>`});
+bySub(log).forEach(([n,s])=>add(`${esc(n)}: ${hm(s)} (${s/sum(log)*100|0}%)<div style="height:6px;width:${s/sum(log)*100}%;background:var(--fg)"></div>`,'card'));
+const Y=month.getFullYear(),M=month.getMonth(),h=add('','row');B(h,'‹',()=>{month=new Date(Y,M-1,1);again()});h.append(month.toLocaleDateString('en',{month:'long',year:'numeric'}));B(h,'›',()=>{month=new Date(Y,M+1,1);again()});
+const g=add('','grid cal');'MTWTFSS'.split('').forEach(d=>g.append(d));for(let i=(new Date(Y,M,1).getDay()+6)%7;i--;)g.append(document.createElement('i'));for(let d=1;d<=new Date(Y,M+1,0).getDate();d++){const k=key(new Date(Y,M,d)),b=B(g,d,()=>{picked=k;again()},k==picked);if(day(k).length)b.style.boxShadow='inset 0 0 0 3px #EF4444'}
+add(`<b>${picked}</b><br>`+(day(picked).map(x=>`${esc(x.subject)} · ${hm(x.sec)} · ${x.mode||'Countdown'}<br><small>${new Date(x.start).toLocaleTimeString()} to ${new Date(x.end).toLocaleTimeString()}</small>`).join('<br>')||'No sessions'),'card');B(add('','row'),'Share stats',()=>render('share'))}
+if(name=='share'){add('<h2>Share stats</h2>');const r=add('','row');for(const s of['overlay','receipt'])B(r,s,()=>{style=s;again()},style==s);B(r,range==1?'Today':'Week',()=>{range=range==1?7:1;again()});if(style=='overlay')B(r,ink=='#FFFFFF'?'White ink':'Dark ink',()=>{ink=ink=='#FFFFFF'?'#1C1C1E':'#FFFFFF';again()});
+const c=document.createElement('canvas');c.width=1080;c.height=1920;S.append(c);card(c);B(add('','row'),'Download PNG',()=>{const a=document.createElement('a');a.href=c.toDataURL();a.download=`toki-${style}-${key(Date.now())}.png`;a.click()})}
+if(name=='settings'){add('<h2>Settings</h2><h3>Themes</h3>');const g=add('','grid');THEMES.forEach(h=>{B(g,'',()=>{C.theme=h;theme();again()},h==C.theme).style.background=h});
+const gl=add('Daily goal (min) <input type="number" min="10" style="width:100px">','card').querySelector('input');gl.value=C.goal;gl.onchange=()=>{C.goal=Math.max(10,+gl.value||120);again()};
+add('<h3>Subjects</h3>');C.subs.forEach((s,i)=>{const r=add(`<input value="${esc(s.n)}" style="width:50%"> <input type="color" value="${s.c}">`,'row'),[n,c]=r.children;n.style.borderLeft='8px solid '+s.c;n.onchange=()=>{const v=n.value.trim();if(v){log.forEach(x=>{if(x.subject==s.n)x.subject=v});s.n=v}again()};c.onchange=()=>{s.c=c.value;again()};B(r,'✕',()=>{if(C.subs.length>1&&confirm('Delete subject?')){C.subs.splice(i,1);C.sub=0;again()}})});B(add('','row'),'+ Subject',()=>{const n=prompt('Subject name')?.trim();if(n){C.subs.push({n,c:COL[C.subs.length%5]});again()}});
+add('<h3>Study companion</h3>');const r=add('','row');B(r,C.on?'ON':'OFF',()=>{C.on=!C.on;again()});B(r,'Reset position',()=>{C.x=.75;C.y=.55;again()});const p=add('','row');Object.keys(P).forEach(n=>B(p,n,()=>{C.pet=n;again()},C.pet==n));
+const up=add('+ Add own PNG <input type="file" accept="image/png">','card').querySelector('input');up.onchange=async()=>{try{const im=await createImageBitmap(up.files[0]),c=document.createElement('canvas'),k=Math.min(1,256/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);localStorage.setItem('toki_pet',c.toDataURL());C.pet='Custom';lastPet='';again()}catch{alert('Could not use that image')}};
+add('<h3>Backup</h3>');const bk=add('','row');B(bk,'Export',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'TOKI',version:1,sessions:log,notes,v4:C,pet:localStorage.getItem('toki_pet')})]));a.download=`study-timer-backup-${key(Date.now())}.json`;a.click()});
+B(bk,'Reset all',()=>{if(confirm('Delete all TOKI data? This cannot be undone.')){Object.keys(localStorage).filter(k=>k.startsWith('toki')).forEach(k=>localStorage.removeItem(k));location.reload()}});
+const f=add('Import <input type="file" accept=".json">','card').querySelector('input');f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(d.app!='TOKI'||!d.sessions.every(x=>x.sec>0&&x.start&&x.end&&typeof x.subject=='string')||!(d.notes||[]).every(n=>typeof n.t=='string'))throw 0;if(!confirm(`Import ${d.sessions.length} sessions?`))return;const over=confirm('OK = overwrite. Cancel = merge.');
+log=[...new Map([...(over?[]:log),...d.sessions].map(x=>[x.start+'-'+x.end,x])).values()];notes=over?d.notes||[]:[...notes,...(d.notes||[]).filter(n=>!notes.some(m=>m.at==n.at))];if(over&&d.v4?.subs)C=d.v4;if(over&&d.pet?.startsWith('data:image/png;base64,')&&!/["<>]/.test(d.pet))localStorage.setItem('toki_pet',d.pet);theme();again()}catch{alert('Invalid backup. Nothing changed.')}}}}
+function card(c){const g=c.getContext('2d'),list=since(range),rec=style=='receipt',label=range==1?'TODAY':'LAST 7 DAYS';
+const text=(s,x,y,z,al='center')=>{g.textAlign=al;g.font=`${z}px ${rec?'monospace':'Futura,sans-serif'}`;g.fillText(s,x,y)};
+if(rec){g.fillStyle='#FAF8F5';g.beginPath();g.moveTo(60,100);for(let x=60;x<1020;x+=40){g.lineTo(x+20,70);g.lineTo(x+40,100)}g.lineTo(1020,1820);for(let x=1020;x>60;x-=40){g.lineTo(x-20,1850);g.lineTo(x-40,1820)}g.fill();g.fillStyle='#1C1C1E';text('TOKI',540,240,90);text(label+'  '+key(Date.now()),540,330,36);
+bySub(list).slice(0,10).forEach(([n,s],i)=>{text(n.slice(0,20),140,470+i*70,40,'left');text(hm(s),940,470+i*70,40,'right')});text('- - - - - - - - - - - - - - - -',540,1220,40);text('SUBTOTAL',140,1310,48,'left');text(hm(sum(list)),940,1310,48,'right');text('Daily goal: '+(sum(day(key(Date.now())))>=C.goal*60?'COMPLETE':'IN PROGRESS'),540,1420,40);
+for(let x=250,i=0;x<830;i++){const w=4+(i*7)%11;g.fillRect(x,1500,w,140);x+=w+7}text('THANK YOU FOR FOCUSING',540,1740,42)}
+else{g.fillStyle=ink;text('TOKI',540,260,70);text(label,540,520,44);text(hm(sum(list)),540,720,180);text('total study time',540,800,44);text(streak()+' day streak',540,1000,64);text('Top: '+(bySub(list)[0]?.[0]||'none'),540,1100,54);
+const v=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return sum(day(key(d)))}),mx=Math.max(1,...v);v.forEach((s,i)=>g.fillRect(240+i*90,1500-s/mx*260,50,s/mx*260+6));text(new Date().toDateString(),540,1600,40)}}
+/* wire */
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>render(b.dataset.s));
+$('dial').onclick=()=>start();
+const step=d=>{if(!elapsed()){C.min=Math.max(5,Math.min(180,C.min+d));keep();tick()}};$('minus').onclick=()=>step(-5);$('plus').onclick=()=>step(5);
+$('sub').onclick=()=>{C.sub=(C.sub+1)%C.subs.length;keep();tick()};
+$('mode').onclick=()=>{if(elapsed()&&!confirm('Discard current timer?'))return;C.mode=C.mode=='O'?'P':'O';reset();keep();tick()};
+theme();tick();setInterval(tick,500);addEventListener('resize',pet);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
