@@ -5,10 +5,10 @@ button,input,select{font:inherit;color:inherit;background:var(--pill);border:0;b
 .row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0}.split{justify-content:space-between}
 #dial{display:block;width:min(80vw,42vh,340px);margin:12px auto;cursor:pointer}#time{font-size:56px;min-width:170px}
 .deep{box-shadow:inset 0 0 0 100vmax #0000004d}.ring{transform-origin:50px 50px;animation:p 3s infinite}@keyframes p{from{transform:scale(.3);opacity:1}to{transform:scale(1);opacity:0}}
-#sheet{position:fixed;inset:8% 0 80px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 40px #0007;overflow:auto;padding:16px 16px 40px;z-index:5}
+#sheet{position:fixed;inset:8% 0 0;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -8px 40px #0007;overflow:auto;padding:16px 16px 40px;z-index:5}
 .card{background:var(--pill);border-radius:16px;padding:12px;margin:8px 0;text-align:left}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.grid button{padding:0;min-width:0}.cal{grid-template-columns:repeat(7,1fr)}
 .ico{background:none;padding:0 8px}.ico svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
-#foot{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));margin:0}#dial{width:min(84vw,46vh,360px);margin:6vh auto 16px}
+body{display:flex;flex-direction:column;align-items:center}body>.row{width:100%}#foot{margin:auto 0 0;padding-top:12px}#dial{width:min(80vw,38vh,340px);margin:2vh auto 12px}
 .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tri button{border-radius:12px;height:110px;font-size:13px}.tri b{display:block;font-size:44px;font-weight:300}
 canvas{width:55%;border-radius:12px;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0/20px 20px}
 @media(prefers-reduced-motion){*{animation:none!important}}
@@ -45,7 +45,7 @@ if(preview)stopT=setTimeout(()=>{hush();render('sounds')},10000)}
 const au=new Audio();let ringAt=0;
 function wav(wait,lead){const R=8000,ring=20,n=(wait+ring)*R,b=new Uint8Array(44+n),v=new DataView(b.buffer),str=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
 str(0,'RIFF');v.setUint32(4,36+n,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R,true);v.setUint16(32,1,true);v.setUint16(34,8,true);str(36,'data');v.setUint32(40,n,true);
-for(let i=44;i<b.length;i++)b[i]=128+(i&1);
+for(let i=44;i<b.length;i++)b[i]=i%R?128:129;
 const bell=(from,len)=>{for(let i=0;i<len*R;i++){const t=i/R,p=t%.5,f=(t%2)<1?880:1175;b[44+from*R+i]=128+(t%2<1.5?120*Math.exp(-3*p)*Math.sin(6.283*f*p):0)}};
 bell(wait,ring);if(lead&&wait>5)bell(0,4);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function play(wait,lead){URL.revokeObjectURL(au.src);au.src=wav(wait,lead);ringAt=wait;au.play().catch(()=>alert('Sound is blocked. Tap the dial twice to turn the alarm on.'))}
@@ -55,8 +55,8 @@ function arm(lead){if(T.at&&!T.deep)play(Math.max(0,Math.ceil(target()-elapsed()
 function record(mode){const sec=Math.round(Math.min(elapsed()/1000,T.deep?1e9:target()));if(T.brk||sec<60)return false;const g=goals[C.sel];if(g)g.count++;log.push({start:Date.now()-sec*1000,end:Date.now(),sec,planned:T.deep?sec:target(),subject:C.subs[C.sub]?.n||'Other',mode});return true}
 function reset(brk=0){T={el:0,at:null,deep:false,brk}}
 function finish(){const was=T.brk;record('Countdown');reset(was?0:C.brk);if(!was&&C.auto){T.at=Date.now();arm(true)}navigator.vibrate?.([400,200,400,200,800]);keep();tick()}
-function start(){ambientWake();if(T.at){T.el=elapsed();T.at=null}else T.at=Date.now();arm();keep();tick()}
-function ambientWake(){ac?.resume()}
+function start(){if(T.at){T.el=elapsed();T.at=null}else{T.at=Date.now();chimeStart()}arm();keep();tick()}
+function chimeStart(){ctx();[660,880].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.15;o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.4)})}
 function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;return b}
 let sig='';
 function tick(){if(T.at&&!T.deep&&elapsed()>=target()*1000)return finish();const s=elapsed()/1000,p=Math.min(.999,s/target()),a=p*2*Math.PI,v=T.deep?s|0:Math.ceil(target()-s);
@@ -82,7 +82,7 @@ if(name=='goals'){add('<h2>Goals</h2>');const f=add('','row');['To do','Reached'
 goals.forEach((g,i)=>{const done=g.count>=C.per||(g.tasks.length&&g.tasks.every(t=>t.done));if(gf!='All'&&(gf=='Reached')!=!!done)return;const d=add(`<b>${esc(g.n)}</b><br><small>${new Date(g.at).toDateString()}</small><br>${'●'.repeat(Math.min(g.count,C.per))}${'○'.repeat(Math.max(0,C.per-g.count))}`,'card');
 g.tasks.forEach(t=>B(d,(t.done?'☑ ':'☐ ')+t.t,()=>{t.done=!t.done;again()}));const inp=document.createElement('input');inp.placeholder='Write a task, then Enter';inp.style.width='100%';inp.onkeydown=e=>{if(e.key=='Enter'&&inp.value.trim()){g.tasks.push({t:inp.value.trim(),done:false});again()}};d.append(inp);
 B(d,'▶ Work on this',()=>{C.sel=i;keep();S.hidden=true;tick()},C.sel==i);B(d,'Delete',()=>{if(confirm('Delete goal?')){goals.splice(i,1);C.sel=null;again()}})})}
-if(name=='sounds'){add('<h2>Ambient sound</h2>');for(const n of['Rain','Brown Noise','Forest Wind','Fireplace','Deep Drone']){const r=add('','row');B(r,n,()=>{cur==n?hush():ambient(n);render(name)},cur==n);B(r,'Preview 10s',()=>{ambient(n,true);render(name)})}
+if(name=='sounds'){add('<h2>Ambient sound</h2>');for(const n of['Rain','Brown Noise','Forest Wind','Fireplace','Deep Drone']){const r=add('','row');B(r,n,()=>{cur==n?hush():ambient(n);render(name)},cur==n)}
 const v=add('Volume <input type="range" max="1" step=".05">','row').querySelector('input');v.value=C.vol;v.oninput=()=>{C.vol=+v.value;if(gain)gain.gain.value=C.vol;keep()}}
 if(name=='park'){add('<h2>Parking lot</h2>');const i=add('<input placeholder="Distracting thought, then Enter" style="width:100%">').firstChild;i.onkeydown=e=>{if(e.key=='Enter'&&i.value.trim()){notes.unshift({t:i.value.trim(),at:Date.now()});again()}};
 notes.forEach((n,x)=>{const r=add(`<div>${n.task?'★ ':''}${n.done?'<s>':''}${esc(n.t)}</s></div>`,'card');B(r,'✓',()=>{n.done=!n.done;again()});B(r,'Make task',()=>{n.task=!n.task;again()});B(r,'Clear',()=>{notes.splice(x,1);again()})})}
